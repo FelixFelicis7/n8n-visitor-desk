@@ -1,0 +1,19 @@
+# Local n8n for this project. Start with `make up`, then `make import`.
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:2.50.11
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY:?set N8N_ENCRYPTION_KEY in .env}
+      - GENERIC_TIMEZONE=${GENERIC_TIMEZONE:-Europe/Zurich}
+      - TZ=${GENERIC_TIMEZONE:-Europe/Zurich}
+      - N8N_DIAGNOSTICS_ENABLED=false
+      - N8N_RUNNERS_ENABLED=true
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./build/workflows:/import/workflows:ro
+
+volumes:
+  n8n_data:

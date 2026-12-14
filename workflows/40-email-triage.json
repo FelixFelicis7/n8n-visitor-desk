@@ -1,0 +1,1205 @@
+{
+  "id": "vdEmailTriage040",
+  "name": "40 · Email triage and reply drafts",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Email triage and reply drafts\nPolls the visitor-desk inbox, classifies each email and prepares a **Gmail draft** that a person reviews and sends. Nothing is sent automatically.\n\n| Route | When | Gmail labels |\n|---|---|---|\n| `draft_ready` | visitor/exhibitor question, confidence ≥ 0.7, FAQ answers it | processed + draft-ready |\n| `needs_human` | complaint/urgent, low confidence, or the FAQ does not answer it | processed + needs-human |\n| `ignored` | sales, newsletters, personal mail | processed |\n\nEvery email gets one row in the `inquiry_log` tab: category, confidence, route, evidence score and sources. That tab is the audit trail and the data for weekly review.",
+        "height": 420,
+        "width": 620,
+        "color": 7
+      },
+      "id": "52e5cda8-114c-5a89-abf6-67de3d0aabdf",
+      "name": "About",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -520
+      ]
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "labelIds": [
+            "INBOX"
+          ],
+          "q": "-label:visitor-desk-processed -from:me",
+          "includeSpamTrash": false
+        },
+        "options": {}
+      },
+      "id": "840f7c45-7c08-5dfc-a684-ff66df2626e4",
+      "name": "New inbound email",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "__VD_CRED_GMAIL__",
+          "name": "Gmail (visitor desk)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0e398ef7-b9a2-54cc-977d-5d246517ff28",
+              "name": "min_classifier_confidence",
+              "value": 0.7,
+              "type": "number"
+            },
+            {
+              "id": "aacfb6d2-33fb-5381-96c2-1ea89de13d09",
+              "name": "label_processed",
+              "value": "__VD_GMAIL_LABEL_PROCESSED__",
+              "type": "string"
+            },
+            {
+              "id": "ad072eab-3ad6-56dd-b959-e6ee775a3722",
+              "name": "label_draft_ready",
+              "value": "__VD_GMAIL_LABEL_DRAFT_READY__",
+              "type": "string"
+            },
+            {
+              "id": "112b1292-9a21-5175-bb9a-71aea08dc482",
+              "name": "label_needs_human",
+              "value": "__VD_GMAIL_LABEL_NEEDS_HUMAN__",
+              "type": "string"
+            },
+            {
+              "id": "0f583d93-9c8b-524e-b74c-8c5b6245484e",
+              "name": "signature",
+              "value": "Kind regards,\nQuayline Visitor Desk",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {},
+        "includeOtherFields": true
+      },
+      "id": "0c716771-488c-5802-acef-3ffbfb3d0848",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "89f75cf3-41e9-5966-b39f-aef620f07e92",
+              "name": "message_id",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "b3e591b1-0639-587d-bec5-e54f17606bf9",
+              "name": "thread_id",
+              "value": "={{ $json.threadId }}",
+              "type": "string"
+            },
+            {
+              "id": "62aea450-e14e-522a-9fac-fa6ba76e03a9",
+              "name": "received_at",
+              "value": "={{ $json.date ? new Date($json.date).toISOString() : $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "1a7f4ab3-feef-570f-a63a-630809518145",
+              "name": "from_address",
+              "value": "={{ $json.from?.value?.[0]?.address ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "a6342b2b-d468-55dd-acbd-d2bd4c7e3e3b",
+              "name": "from_name",
+              "value": "={{ $json.from?.value?.[0]?.name ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "e3a32c0f-1073-555c-a15a-20823b1e6c39",
+              "name": "subject",
+              "value": "={{ $json.subject ?? '(no subject)' }}",
+              "type": "string"
+            },
+            {
+              "id": "502a0908-2f86-56d4-8ff3-458f3b424fb1",
+              "name": "body",
+              "value": "={{ String($json.text ?? '').split(/\\r?\\nOn .{0,200}wrote:\\r?\\n/)[0].trim().slice(0, 4000) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6a263420-4f6d-51d2-a81d-3414799b1bfa",
+      "name": "Normalize email",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "vdClassify000021",
+          "cachedResultName": "21 · Classify inquiry (sub-workflow)",
+          "cachedResultUrl": "/workflow/vdClassify000021"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "subject": "={{ $json.subject }}",
+            "body": "={{ $json.body }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "body",
+              "displayName": "body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "b70cf273-7a01-5fb6-8bfd-b946e4dfdb74",
+      "name": "Classify inquiry",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        720,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "42cdf76a-bd27-52bd-b283-4e20c435c8ad",
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "complaint_or_urgent",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "escalate"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "fe3cbb6a-befd-5317-869e-9a245790c2a4",
+                    "leftValue": "={{ ['visitor_question', 'exhibitor_question'].includes($json.category) && $json.confidence >= $('Settings').first().json.min_classifier_confidence }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "answer"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "bc0f48b1-28cb-59a8-91d9-0e56b8c9831d",
+                    "leftValue": "={{ $json.category === 'other' && $json.confidence >= $('Settings').first().json.min_classifier_confidence }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "ignore"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": 0
+        }
+      },
+      "id": "2941b98c-4e58-552d-8db0-04c036a890d2",
+      "name": "Route by category",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        960,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "vdKbAnswer000020",
+          "cachedResultName": "20 · KB answer question (sub-workflow)",
+          "cachedResultUrl": "/workflow/vdKbAnswer000020"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "question": "={{ $('Normalize email').item.json.subject }}\n\n{{ $('Normalize email').item.json.body }}",
+            "channel": "email"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "question",
+              "displayName": "question",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "channel",
+              "displayName": "channel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "017bb329-a6fa-503d-823d-8c25ebcbc0c2",
+      "name": "Answer question",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1200,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "71a63810-1fba-5d87-a08a-dca1871a1669",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "answered",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "2a661fd9-a770-51c1-a16c-56a2eb8ff7f0",
+      "name": "FAQ answers it?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "=Re: {{ $('Normalize email').item.json.subject }}",
+        "emailType": "text",
+        "message": "=Hello {{ $('Normalize email').item.json.from_name || 'there' }},\n\n{{ $json.answer }}\n\n{{ $('Settings').first().json.signature }}",
+        "options": {
+          "threadId": "={{ $('Normalize email').item.json.thread_id }}",
+          "sendTo": "={{ $('Normalize email').item.json.from_address }}"
+        }
+      },
+      "id": "05871db1-f164-5d45-bffb-ae6d8ee7653d",
+      "name": "Create reply draft",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1680,
+        -120
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "__VD_CRED_GMAIL__",
+          "name": "Gmail (visitor desk)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8b9a2375-c4c0-5d34-b368-dedd03b15c66",
+              "name": "received_at",
+              "value": "={{ $('Normalize email').item.json.received_at }}",
+              "type": "string"
+            },
+            {
+              "id": "4bb18826-67f8-5ae0-959b-7e6a97fbf766",
+              "name": "message_id",
+              "value": "={{ $('Normalize email').item.json.message_id }}",
+              "type": "string"
+            },
+            {
+              "id": "452462a8-8c55-5648-be1e-0c29d017d942",
+              "name": "from_address",
+              "value": "={{ $('Normalize email').item.json.from_address }}",
+              "type": "string"
+            },
+            {
+              "id": "31071261-ed1b-5b6b-ab16-765498fbaf66",
+              "name": "subject",
+              "value": "={{ $('Normalize email').item.json.subject }}",
+              "type": "string"
+            },
+            {
+              "id": "99e575bb-bff7-5afc-a9ed-13d718ece3e4",
+              "name": "category",
+              "value": "={{ $('Classify inquiry').item.json.category }}",
+              "type": "string"
+            },
+            {
+              "id": "880b9045-76d4-5f1f-8c16-84d9ed63e96c",
+              "name": "classifier_confidence",
+              "value": "={{ $('Classify inquiry').item.json.confidence }}",
+              "type": "number"
+            },
+            {
+              "id": "e65692ea-2322-53ae-b5c0-09c28d3dd487",
+              "name": "language",
+              "value": "={{ $('Classify inquiry').item.json.language }}",
+              "type": "string"
+            },
+            {
+              "id": "a2e00778-a09d-5467-bd7e-74884d665086",
+              "name": "summary",
+              "value": "={{ $('Classify inquiry').item.json.summary }}",
+              "type": "string"
+            },
+            {
+              "id": "c2845771-27e6-5eb7-9976-d136dd14d448",
+              "name": "route",
+              "value": "draft_ready",
+              "type": "string"
+            },
+            {
+              "id": "e67bb92c-fce8-5529-92a6-6d83ad166d95",
+              "name": "answer_status",
+              "value": "={{ $('Answer question').item.json.status }}",
+              "type": "string"
+            },
+            {
+              "id": "9f57650c-ebce-5060-8823-61ea57726731",
+              "name": "top_score",
+              "value": "={{ $('Answer question').item.json.top_score }}",
+              "type": "string"
+            },
+            {
+              "id": "af2c5eb8-db68-5df9-a37a-1fe3b65fe4a0",
+              "name": "sources",
+              "value": "={{ [...new Set($('Answer question').item.json.sources.map(s => s.file))].join(', ') }}",
+              "type": "string"
+            },
+            {
+              "id": "feb9b1b9-4e36-5206-8702-2046502a3acc",
+              "name": "draft_id",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "e5861b32-c13e-5cef-a2be-0b8c4ff5f1dd",
+              "name": "processed_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b68bcc48-c177-5496-9bcc-59795b7eae20",
+      "name": "Record: draft ready",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1920,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8b9a2375-c4c0-5d34-b368-dedd03b15c66",
+              "name": "received_at",
+              "value": "={{ $('Normalize email').item.json.received_at }}",
+              "type": "string"
+            },
+            {
+              "id": "4bb18826-67f8-5ae0-959b-7e6a97fbf766",
+              "name": "message_id",
+              "value": "={{ $('Normalize email').item.json.message_id }}",
+              "type": "string"
+            },
+            {
+              "id": "452462a8-8c55-5648-be1e-0c29d017d942",
+              "name": "from_address",
+              "value": "={{ $('Normalize email').item.json.from_address }}",
+              "type": "string"
+            },
+            {
+              "id": "31071261-ed1b-5b6b-ab16-765498fbaf66",
+              "name": "subject",
+              "value": "={{ $('Normalize email').item.json.subject }}",
+              "type": "string"
+            },
+            {
+              "id": "99e575bb-bff7-5afc-a9ed-13d718ece3e4",
+              "name": "category",
+              "value": "={{ $('Classify inquiry').item.json.category }}",
+              "type": "string"
+            },
+            {
+              "id": "880b9045-76d4-5f1f-8c16-84d9ed63e96c",
+              "name": "classifier_confidence",
+              "value": "={{ $('Classify inquiry').item.json.confidence }}",
+              "type": "number"
+            },
+            {
+              "id": "e65692ea-2322-53ae-b5c0-09c28d3dd487",
+              "name": "language",
+              "value": "={{ $('Classify inquiry').item.json.language }}",
+              "type": "string"
+            },
+            {
+              "id": "a2e00778-a09d-5467-bd7e-74884d665086",
+              "name": "summary",
+              "value": "={{ $('Classify inquiry').item.json.summary }}",
+              "type": "string"
+            },
+            {
+              "id": "412e923b-e21d-51d3-b132-fb65e56c835a",
+              "name": "route",
+              "value": "needs_human",
+              "type": "string"
+            },
+            {
+              "id": "89fb8497-0d17-515b-b061-97f5d94f3a18",
+              "name": "answer_status",
+              "value": "={{ $json.status }}",
+              "type": "string"
+            },
+            {
+              "id": "4e95d2c4-8fe5-5cb5-a7cc-7a2971cb986f",
+              "name": "top_score",
+              "value": "={{ $json.top_score }}",
+              "type": "string"
+            },
+            {
+              "id": "c29b5c0e-4880-5464-86ea-40de3774ef36",
+              "name": "sources",
+              "value": "={{ $json.sources.map(s => s.file).join(', ') }}",
+              "type": "string"
+            },
+            {
+              "id": "6cdefecc-2c3d-5979-a33a-7e1513fe271d",
+              "name": "draft_id",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "e5861b32-c13e-5cef-a2be-0b8c4ff5f1dd",
+              "name": "processed_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "44f38aa9-99ee-5037-9dfd-04058b0b88dd",
+      "name": "Record: no FAQ answer",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1680,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8b9a2375-c4c0-5d34-b368-dedd03b15c66",
+              "name": "received_at",
+              "value": "={{ $('Normalize email').item.json.received_at }}",
+              "type": "string"
+            },
+            {
+              "id": "4bb18826-67f8-5ae0-959b-7e6a97fbf766",
+              "name": "message_id",
+              "value": "={{ $('Normalize email').item.json.message_id }}",
+              "type": "string"
+            },
+            {
+              "id": "452462a8-8c55-5648-be1e-0c29d017d942",
+              "name": "from_address",
+              "value": "={{ $('Normalize email').item.json.from_address }}",
+              "type": "string"
+            },
+            {
+              "id": "31071261-ed1b-5b6b-ab16-765498fbaf66",
+              "name": "subject",
+              "value": "={{ $('Normalize email').item.json.subject }}",
+              "type": "string"
+            },
+            {
+              "id": "99e575bb-bff7-5afc-a9ed-13d718ece3e4",
+              "name": "category",
+              "value": "={{ $('Classify inquiry').item.json.category }}",
+              "type": "string"
+            },
+            {
+              "id": "880b9045-76d4-5f1f-8c16-84d9ed63e96c",
+              "name": "classifier_confidence",
+              "value": "={{ $('Classify inquiry').item.json.confidence }}",
+              "type": "number"
+            },
+            {
+              "id": "e65692ea-2322-53ae-b5c0-09c28d3dd487",
+              "name": "language",
+              "value": "={{ $('Classify inquiry').item.json.language }}",
+              "type": "string"
+            },
+            {
+              "id": "a2e00778-a09d-5467-bd7e-74884d665086",
+              "name": "summary",
+              "value": "={{ $('Classify inquiry').item.json.summary }}",
+              "type": "string"
+            },
+            {
+              "id": "412e923b-e21d-51d3-b132-fb65e56c835a",
+              "name": "route",
+              "value": "needs_human",
+              "type": "string"
+            },
+            {
+              "id": "cc4639a4-aea3-5a76-a74f-cb2aaa888630",
+              "name": "answer_status",
+              "value": "not_attempted",
+              "type": "string"
+            },
+            {
+              "id": "5a0e616e-23d4-5eb1-876d-dabbe24f1038",
+              "name": "top_score",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "ead84471-f183-5756-b782-1ee45532d876",
+              "name": "sources",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "6cdefecc-2c3d-5979-a33a-7e1513fe271d",
+              "name": "draft_id",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "e5861b32-c13e-5cef-a2be-0b8c4ff5f1dd",
+              "name": "processed_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fef32c03-7ad1-50fc-80e2-44a6f9010f27",
+      "name": "Record: escalated",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1200,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8b9a2375-c4c0-5d34-b368-dedd03b15c66",
+              "name": "received_at",
+              "value": "={{ $('Normalize email').item.json.received_at }}",
+              "type": "string"
+            },
+            {
+              "id": "4bb18826-67f8-5ae0-959b-7e6a97fbf766",
+              "name": "message_id",
+              "value": "={{ $('Normalize email').item.json.message_id }}",
+              "type": "string"
+            },
+            {
+              "id": "452462a8-8c55-5648-be1e-0c29d017d942",
+              "name": "from_address",
+              "value": "={{ $('Normalize email').item.json.from_address }}",
+              "type": "string"
+            },
+            {
+              "id": "31071261-ed1b-5b6b-ab16-765498fbaf66",
+              "name": "subject",
+              "value": "={{ $('Normalize email').item.json.subject }}",
+              "type": "string"
+            },
+            {
+              "id": "99e575bb-bff7-5afc-a9ed-13d718ece3e4",
+              "name": "category",
+              "value": "={{ $('Classify inquiry').item.json.category }}",
+              "type": "string"
+            },
+            {
+              "id": "880b9045-76d4-5f1f-8c16-84d9ed63e96c",
+              "name": "classifier_confidence",
+              "value": "={{ $('Classify inquiry').item.json.confidence }}",
+              "type": "number"
+            },
+            {
+              "id": "e65692ea-2322-53ae-b5c0-09c28d3dd487",
+              "name": "language",
+              "value": "={{ $('Classify inquiry').item.json.language }}",
+              "type": "string"
+            },
+            {
+              "id": "a2e00778-a09d-5467-bd7e-74884d665086",
+              "name": "summary",
+              "value": "={{ $('Classify inquiry').item.json.summary }}",
+              "type": "string"
+            },
+            {
+              "id": "c75111b9-55e7-5c06-8175-548368156950",
+              "name": "route",
+              "value": "ignored",
+              "type": "string"
+            },
+            {
+              "id": "cc4639a4-aea3-5a76-a74f-cb2aaa888630",
+              "name": "answer_status",
+              "value": "not_attempted",
+              "type": "string"
+            },
+            {
+              "id": "5a0e616e-23d4-5eb1-876d-dabbe24f1038",
+              "name": "top_score",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "ead84471-f183-5756-b782-1ee45532d876",
+              "name": "sources",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "6cdefecc-2c3d-5979-a33a-7e1513fe271d",
+              "name": "draft_id",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "e5861b32-c13e-5cef-a2be-0b8c4ff5f1dd",
+              "name": "processed_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4ff1abf0-4b40-5c7e-a714-20afa653563c",
+      "name": "Record: ignored",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1200,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "__VD_GOOGLE_SHEET_ID__"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "inquiry_log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "received_at": "={{ $json.received_at }}",
+            "message_id": "={{ $json.message_id }}",
+            "from_address": "={{ $json.from_address }}",
+            "subject": "={{ $json.subject }}",
+            "category": "={{ $json.category }}",
+            "classifier_confidence": "={{ $json.classifier_confidence }}",
+            "language": "={{ $json.language }}",
+            "summary": "={{ $json.summary }}",
+            "route": "={{ $json.route }}",
+            "answer_status": "={{ $json.answer_status }}",
+            "top_score": "={{ $json.top_score }}",
+            "sources": "={{ $json.sources }}",
+            "draft_id": "={{ $json.draft_id }}",
+            "processed_at": "={{ $json.processed_at }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "received_at",
+              "displayName": "received_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "from_address",
+              "displayName": "from_address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "classifier_confidence",
+              "displayName": "classifier_confidence",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "language",
+              "displayName": "language",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "summary",
+              "displayName": "summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "route",
+              "displayName": "route",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "answer_status",
+              "displayName": "answer_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "top_score",
+              "displayName": "top_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sources",
+              "displayName": "sources",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "draft_id",
+              "displayName": "draft_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "processed_at",
+              "displayName": "processed_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "3073c5a0-ada6-569e-9a59-08a1f91ca11f",
+      "name": "Append to inquiry_log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2160,
+        160
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "__VD_CRED_GSHEETS__",
+          "name": "Google Sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $json.message_id }}",
+        "labelIds": "={{ [$('Settings').first().json.label_processed].concat($json.route === 'draft_ready' ? [$('Settings').first().json.label_draft_ready] : $json.route === 'needs_human' ? [$('Settings').first().json.label_needs_human] : []) }}"
+      },
+      "id": "62bc8321-f428-57f4-a391-cc66f4869ebc",
+      "name": "Add Gmail labels",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2400,
+        160
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "__VD_CRED_GMAIL__",
+          "name": "Gmail (visitor desk)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "New inbound email": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Normalize email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize email": {
+      "main": [
+        [
+          {
+            "node": "Classify inquiry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify inquiry": {
+      "main": [
+        [
+          {
+            "node": "Route by category",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by category": {
+      "main": [
+        [
+          {
+            "node": "Record: escalated",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Answer question",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record: ignored",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Answer question": {
+      "main": [
+        [
+          {
+            "node": "FAQ answers it?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FAQ answers it?": {
+      "main": [
+        [
+          {
+            "node": "Create reply draft",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record: no FAQ answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create reply draft": {
+      "main": [
+        [
+          {
+            "node": "Record: draft ready",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record: draft ready": {
+      "main": [
+        [
+          {
+            "node": "Append to inquiry_log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record: no FAQ answer": {
+      "main": [
+        [
+          {
+            "node": "Append to inquiry_log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record: escalated": {
+      "main": [
+        [
+          {
+            "node": "Append to inquiry_log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record: ignored": {
+      "main": [
+        [
+          {
+            "node": "Append to inquiry_log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append to inquiry_log": {
+      "main": [
+        [
+          {
+            "node": "Add Gmail labels",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "vdErrorHandler00"
+  },
+  "pinData": {},
+  "tags": []
+}

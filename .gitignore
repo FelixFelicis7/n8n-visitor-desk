@@ -1,0 +1,22 @@
+# Secrets and local config
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+client_secret*.json
+token.json
+
+# Rendered workflows contain account-specific ids
+build/
+
+# Local n8n state
+.n8n/
+n8n_data/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+__pycache__/

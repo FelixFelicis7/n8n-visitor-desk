@@ -1,0 +1,487 @@
+{
+  "id": "vdKbIngest000010",
+  "name": "10 · KB ingest (Drive → Pinecone)",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## KB ingest: Drive folder → Pinecone\nThe Google Drive folder is the **source of truth** for FAQ content. Any change in the folder rebuilds the `faq` namespace from scratch, so edited and deleted files never leave stale vectors behind.\n\n- Supported: Markdown, plain text, PDF, Google Docs (exported as Markdown)\n- Chunking: recursive splitter, 800 characters, 120 overlap\n- Each chunk keeps `source_file`, `file_id` and `modified_time` metadata for citations\n\n⚠️ `clearNamespace` runs once per embedding batch, so **Embedding batch size** is set to 1000 chunks. Keep the corpus below that, or switch to a blue/green namespace swap.",
+        "height": 360,
+        "width": 560,
+        "color": 7
+      },
+      "id": "ce284a0c-c794-5b46-85bf-f977b1866180",
+      "name": "About",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -420
+      ]
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyX",
+              "value": 5,
+              "unit": "minutes"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "mode": "id",
+          "value": "__VD_DRIVE_FOLDER_ID__"
+        },
+        "event": "watchFolderUpdated",
+        "options": {}
+      },
+      "id": "7ea76ad0-084d-5bcb-9225-96464e0a1dfe",
+      "name": "Drive folder changed",
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "__VD_CRED_GDRIVE__",
+          "name": "Google Drive"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "5847a28c-31dc-51dd-a3a3-c7fca40b9154",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "searchMethod": "name",
+        "queryString": "",
+        "returnAll": true,
+        "filter": {
+          "folderId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "__VD_DRIVE_FOLDER_ID__"
+          },
+          "whatToSearch": "files",
+          "includeTrashed": false
+        },
+        "options": {
+          "fields": [
+            "id",
+            "name",
+            "mimeType",
+            "modifiedTime"
+          ]
+        }
+      },
+      "id": "fab5e3fe-ed37-5bbb-9377-31fe6ff62c0c",
+      "name": "List KB files",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        240,
+        100
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "__VD_CRED_GDRIVE__",
+          "name": "Google Drive"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6090b729-18e5-5e6b-b8e8-47cfe5aba02f",
+              "leftValue": "={{ ['text/markdown', 'text/plain', 'application/pdf', 'application/vnd.google-apps.document'].includes($json.mimeType) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "fb638872-787a-5089-951a-31887fb1cc36",
+      "name": "Supported file types",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.id }}"
+        },
+        "options": {
+          "googleFileConversion": {
+            "conversion": {
+              "docsToFormat": "text/markdown"
+            }
+          }
+        }
+      },
+      "id": "572f84b9-3bb5-57ce-b1c7-68e4932b1a25",
+      "name": "Download file",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        720,
+        100
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "__VD_CRED_GDRIVE__",
+          "name": "Google Drive"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "pineconeIndex": {
+          "__rl": true,
+          "mode": "list",
+          "value": "__VD_PINECONE_INDEX__",
+          "cachedResultName": "__VD_PINECONE_INDEX__"
+        },
+        "embeddingBatchSize": 1000,
+        "options": {
+          "pineconeNamespace": "faq",
+          "clearNamespace": true
+        }
+      },
+      "id": "302aa911-4b06-5fe9-99e2-61aaff167613",
+      "name": "Rebuild faq namespace",
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.3,
+      "position": [
+        1000,
+        100
+      ],
+      "credentials": {
+        "pineconeApi": {
+          "id": "__VD_CRED_PINECONE__",
+          "name": "Pinecone"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "text-embedding-3-small",
+        "options": {}
+      },
+      "id": "e3713b3c-884c-52d1-bb4b-cda9c97fa536",
+      "name": "Embeddings (documents)",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        920,
+        340
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "__VD_CRED_OPENAI__",
+          "name": "OpenAI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "binaryMode": "specificField",
+        "binaryDataKey": "data",
+        "loader": "auto",
+        "textSplittingMode": "custom",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "source_file",
+                "value": "={{ $('Supported file types').item.json.name }}"
+              },
+              {
+                "name": "file_id",
+                "value": "={{ $('Supported file types').item.json.id }}"
+              },
+              {
+                "name": "modified_time",
+                "value": "={{ $('Supported file types').item.json.modifiedTime }}"
+              }
+            ]
+          }
+        }
+      },
+      "id": "7741aa1d-4c5f-51ff-9d8f-78ee1e35344e",
+      "name": "Load file text",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "chunkSize": 800,
+        "chunkOverlap": 120,
+        "options": {}
+      },
+      "id": "a23e1c3b-e114-5746-9842-4882ac34a7e1",
+      "name": "Split into chunks",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        1200,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// One summary row per ingest run, for the kb_runs tab.\nconst chunks = $input.all();\nconst files = [...new Set(chunks.map(c => c.json.metadata?.source_file).filter(Boolean))];\nreturn [{\n  json: {\n    run_at: $now.toISO(),\n    files: files.length,\n    chunks: chunks.length,\n    file_names: files.join(', '),\n  },\n}];\n"
+      },
+      "id": "8990c2ea-b53b-5033-ad4e-273133d2b29e",
+      "name": "Summarize run",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1340,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "__VD_GOOGLE_SHEET_ID__"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "kb_runs"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "run_at": "={{ $json.run_at }}",
+            "files": "={{ $json.files }}",
+            "chunks": "={{ $json.chunks }}",
+            "file_names": "={{ $json.file_names }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "run_at",
+              "displayName": "run_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "files",
+              "displayName": "files",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "chunks",
+              "displayName": "chunks",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "file_names",
+              "displayName": "file_names",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "f12dbf63-0385-5c71-b949-5e11387e0040",
+      "name": "Log to kb_runs tab",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1580,
+        100
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "__VD_CRED_GSHEETS__",
+          "name": "Google Sheets"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Drive folder changed": {
+      "main": [
+        [
+          {
+            "node": "List KB files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "List KB files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List KB files": {
+      "main": [
+        [
+          {
+            "node": "Supported file types",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supported file types": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Rebuild faq namespace",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings (documents)": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Rebuild faq namespace",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load file text": {
+      "ai_document": [
+        [
+          {
+            "node": "Rebuild faq namespace",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split into chunks": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Load file text",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rebuild faq namespace": {
+      "main": [
+        [
+          {
+            "node": "Summarize run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize run": {
+      "main": [
+        [
+          {
+            "node": "Log to kb_runs tab",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "vdErrorHandler00"
+  },
+  "pinData": {},
+  "tags": []
+}

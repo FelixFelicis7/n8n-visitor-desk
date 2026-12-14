@@ -1,0 +1,254 @@
+{
+  "id": "vdErrorHandler00",
+  "name": "00 · Error handler",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Error handler\nEvery other workflow in this project points here in **Settings → Error workflow**.\n\nOn any failed production run it:\n1. writes one row to the `errors` tab, so failures are countable\n2. emails the ops address with a link to the failed execution\n\nManual test runs in the editor do not trigger it.",
+        "height": 280,
+        "width": 440,
+        "color": 7
+      },
+      "id": "7deb43a8-5329-56e1-aaaf-56892f5c2f61",
+      "name": "About",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -360
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "c328db85-ba4b-52ec-9322-82e15fe5acb6",
+      "name": "On workflow error",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9489f4ec-d04f-5f74-8edf-80ccddcad061",
+              "name": "occurred_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "4136decb-b01e-5c95-a2e4-321d6a0e7039",
+              "name": "workflow_name",
+              "value": "={{ $json.workflow.name }}",
+              "type": "string"
+            },
+            {
+              "id": "80bbf4ce-3749-5a5e-bad1-955d8a856624",
+              "name": "failed_node",
+              "value": "={{ $json.execution.lastNodeExecuted }}",
+              "type": "string"
+            },
+            {
+              "id": "e88187fe-faef-54df-9bee-8413595ec166",
+              "name": "error_message",
+              "value": "={{ $json.execution.error.message }}",
+              "type": "string"
+            },
+            {
+              "id": "323ee0f2-4cab-57e3-be38-a5475ecf4e3c",
+              "name": "execution_url",
+              "value": "={{ $json.execution.url }}",
+              "type": "string"
+            },
+            {
+              "id": "8de2a385-6add-5d0d-b730-9702d74c325c",
+              "name": "mode",
+              "value": "={{ $json.execution.mode }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "78faeb9c-4049-5eab-8b47-50220387b1ed",
+      "name": "Format alert",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "__VD_GOOGLE_SHEET_ID__"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "errors"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "occurred_at": "={{ $json.occurred_at }}",
+            "workflow_name": "={{ $json.workflow_name }}",
+            "failed_node": "={{ $json.failed_node }}",
+            "error_message": "={{ $json.error_message }}",
+            "execution_url": "={{ $json.execution_url }}",
+            "mode": "={{ $json.mode }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "occurred_at",
+              "displayName": "occurred_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "workflow_name",
+              "displayName": "workflow_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "failed_node",
+              "displayName": "failed_node",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "error_message",
+              "displayName": "error_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "execution_url",
+              "displayName": "execution_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "mode",
+              "displayName": "mode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "6951a3c9-c973-5e41-884e-fb740298286a",
+      "name": "Log to errors tab",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        480,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "__VD_CRED_GSHEETS__",
+          "name": "Google Sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "__VD_OPS_EMAIL__",
+        "subject": "=[Visitor Desk] {{ $('Format alert').item.json.workflow_name }} failed",
+        "emailType": "text",
+        "message": "=Workflow: {{ $('Format alert').item.json.workflow_name }}\nFailed node: {{ $('Format alert').item.json.failed_node }}\nError: {{ $('Format alert').item.json.error_message }}\nTime: {{ $('Format alert').item.json.occurred_at }}\n\nOpen the execution: {{ $('Format alert').item.json.execution_url }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "011d9fb5-4181-51b0-a002-46fefc27cd04",
+      "name": "Email ops",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        720,
+        0
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "__VD_CRED_GMAIL__",
+          "name": "Gmail (visitor desk)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "On workflow error": {
+      "main": [
+        [
+          {
+            "node": "Format alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format alert": {
+      "main": [
+        [
+          {
+            "node": "Log to errors tab",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log to errors tab": {
+      "main": [
+        [
+          {
+            "node": "Email ops",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "tags": []
+}
