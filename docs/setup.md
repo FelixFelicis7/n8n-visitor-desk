@@ -1,91 +1,75 @@
 # Setup
 
-The workflows were built and tested on **n8n 2.50.11**. Older 1.x versions do not have some of the node versions used here.
+Built and tested on **n8n 2.50**. These steps use the n8n website (n8n Cloud); a self-hosted n8n works the same way.
 
 ## 1. Accounts and resources
 
-| Service | What to create |
+| Service | What to prepare |
 |---|---|
 | OpenAI | An API key. Models used: `gpt-4.1-mini`, `text-embedding-3-small` |
-| Pinecone | A serverless index, **1536 dimensions, cosine** metric (for example `visitor-desk`) |
-| Tavily | An API key (only for `50 · LinkedIn post drafts`) |
-| Google Drive | A folder for the FAQ files. Upload the two files from [`knowledge-base/`](../knowledge-base/) |
-| Gmail | The inbox the desk monitors, with three labels: `visitor-desk-processed`, `visitor-desk-draft-ready`, `visitor-desk-needs-human` |
-| Google Sheets | One spreadsheet with the five tabs below |
+| Pinecone | An API key and a serverless index with **1536 dimensions** and the **cosine** metric |
+| Google Drive | A folder with the two files from [`knowledge-base/`](../knowledge-base/) |
+| Gmail | A test inbox for the desk, with three labels: `visitor-desk-processed`, `visitor-desk-draft-ready`, `visitor-desk-needs-human` |
+| Google Sheets | One spreadsheet with the tabs below |
+
+Use a separate Gmail account for the desk, and a second address to send test emails from. The trigger ignores mail sent by the desk account itself.
 
 ### Spreadsheet tabs
 
-Create each tab with exactly these headers in row 1:
-
-| Tab | Headers |
+| Tab | Row 1 headers |
 |---|---|
 | `inquiry_log` | `received_at` `message_id` `from_address` `subject` `category` `classifier_confidence` `language` `summary` `route` `answer_status` `top_score` `sources` `draft_id` `processed_at` |
-| `content_calendar` | `Topic` `Status` `Draft` `Sources` `Drafted at` `Notes` |
-| `eval_dataset` | import [`evals/eval-dataset.csv`](../evals/eval-dataset.csv) (File → Import → Insert new sheet), then rename the tab |
+| `eval_dataset` | Import [`evals/eval-dataset.csv`](../evals/eval-dataset.csv) (File → Import → Insert new sheet), then rename the tab |
 | `kb_runs` | `run_at` `files` `chunks` `file_names` |
-| `errors` | `occurred_at` `workflow_name` `failed_node` `error_message` `execution_url` `mode` |
+| `errors` | `occurred_at` `workflow_name` `failed_node` `error_message` `execution_url` (only for the optional error handler) |
 
-Add a few topics to `content_calendar` with `Status` set to `To Do`.
+## 2. Import
 
-## 2. Credentials in n8n
+For each file in [`workflows/`](../workflows/): **Create workflow → ⋯ → Import from File**.
 
-Create these under **Overview → Credentials**:
+Then open every node with a warning and fill it in. On n8n Cloud, Google accounts connect with **Sign in with Google**.
 
-| Credential type | Used by |
+**kb-ingest**
+
+| Node | Set |
 |---|---|
-| OpenAI | 10, 20, 21, 50 |
-| Pinecone | 10, 20 |
-| Gmail OAuth2 | 00, 40 |
-| Google Drive OAuth2 | 10 |
-| Google Sheets OAuth2 | 00, 10, 40, 50, 90 |
-| Header Auth: name `Authorization`, value `Bearer <Tavily key>` | 50 |
+| Drive folder changed, List FAQ files | Your Google Drive account and the FAQ folder (both nodes) |
+| Rebuild Pinecone | Your Pinecone account and index |
+| Embeddings | Your OpenAI account |
+| Log to kb_runs | Your Google Sheets account and spreadsheet |
 
-## 3. Import
+**visitor-desk**
 
-### Option A: Docker and the CLI (recommended)
+| Node | Set |
+|---|---|
+| Gmail: new email, Create reply draft | Your Gmail account |
+| Label: draft ready | Labels `visitor-desk-processed` and `visitor-desk-draft-ready` |
+| Label: needs human | Labels `visitor-desk-processed` and `visitor-desk-needs-human` |
+| Label: processed | Label `visitor-desk-processed` |
+| Classifier model, Answer model, Embeddings | Your OpenAI account |
+| Search FAQ | Your Pinecone account and index |
+| Append to inquiry_log, Eval dataset, Save outputs | Your Google Sheets account and spreadsheet |
 
-Keeps the workflow ids, so every sub-workflow call and error-workflow setting works without editing.
+## 3. First run
 
-```bash
-cp .env.example .env
-# set N8N_ENCRYPTION_KEY (openssl rand -hex 32)
-make up                       # http://localhost:5678, create the owner account
-```
+1. **kb-ingest → Execute workflow.** A row appears in `kb_runs` with `files = 2`.
+2. **visitor-desk → Open chat** (below the canvas). Ask *What time do the halls open?* The reply gives 09:00–18:00 and `Source: visitor-faq.md`. Ask *Which hotel do you recommend?* The reply says it could not find this in the FAQ.
+3. **visitor-desk → Evaluations tab → Run evaluation.** Three metrics appear, and `eval_dataset` gets the actual results per row.
+4. **Publish visitor-desk.** Send three emails to the desk inbox from your other address: one about opening hours, one asking for a hotel recommendation, one complaining about a double charge. Within a minute or two the first has a draft in its thread, all three are labelled, and `inquiry_log` has three rows.
+5. **Publish kb-ingest** if the index should rebuild by itself when the FAQ folder changes.
 
-Create the credentials (step 2). Open each one and copy its id from the URL (`/home/credentials/<id>`) into `.env`, together with the sheet id, Drive folder id, Pinecone index name, Gmail label ids and ops email. To find Gmail label ids, run a Gmail node with **Label → Get Many**.
+To see what happened at each step, open **Executions**, pick a run, and click any node to see its input and output.
 
-```bash
-make import                   # validate → render → import → publish 20 and 21
-```
+## Optional: error alerts
 
-Running `make import` again updates the workflows in place.
+Import `error-handler.json`, fill in its sheet and your email address in **Email me**, then in **visitor-desk** and **kb-ingest** open **Settings → Error workflow** and choose it. It only reacts to published runs, not to manual test runs.
 
-### Option B: import through the n8n UI
-
-Use this for n8n Cloud or an existing instance without CLI access. The UI gives each imported workflow a new id, so references must be reconnected by hand.
-
-1. Import in this order, each into a new workflow (**⋯ → Import from File**): `00`, `20`, `21`, `10`, `30`, `40`, `50`, `90`.
-2. In every node with a warning, select your credential and your resources (sheet, tab, folder, Pinecone index). The placeholders such as `__VD_GOOGLE_SHEET_ID__` show where.
-3. In **40 · Email triage**, open *Settings* and replace the three `__VD_GMAIL_LABEL_*__` values with your label ids. In **00 · Error handler**, set the recipient in *Email ops*.
-4. Reconnect the sub-workflows: in the *Classify inquiry* and *Answer question* nodes of `30`, `40` and `90`, choose **From list** and pick `21` or `20`.
-5. In every workflow except `00`: **Settings → Error workflow → 00 · Error handler**.
-6. **Publish** `20` and `21`. Callers run the published version, so publish again after every change to them.
-
-## 4. First run
-
-1. Run **10 · KB ingest** manually. Check that a row appears in `kb_runs` with 2 files.
-2. Open **30 · Chat assistant**, click **Open chat**, and ask "What time do the halls open?". The answer should cite `visitor-faq.md`.
-3. Run **90 · Evaluation** from its **Evaluations** tab. Copy the three metrics into the README.
-4. Publish **40 · Email triage** and send a test email to the inbox. A draft should appear in the thread within a minute, with a matching row in `inquiry_log`.
-5. Publish **10** and **50** if you want them to run on their own triggers.
-
-## Changing thresholds
+## Settings worth tuning
 
 | Setting | Where | Default |
 |---|---|---|
-| Retrieval evidence threshold | `20`, *Build context* Code node, `MIN_SCORE` | 0.35 |
-| Classifier confidence to auto-draft | `40`, *Settings* node; `90`, *Score case* node | 0.7 |
-| Chunk size and overlap | `10`, *Split into chunks* | 800 / 120 |
-| Tavily relevance cut-off | `50`, *Select sources* Code node | 0.5 |
+| Confidence needed to handle an email automatically | `Classification` node, `auto_ok` | 0.7 |
+| Retrieval evidence threshold | `Build context` Code node, `MIN_SCORE` | 0.35 |
+| Chunk size and overlap | kb-ingest, `Split into chunks` | 800 / 120 |
 
-Change one setting at a time and run `90 · Evaluation` before and after.
+Change one at a time and run the evaluation before and after.

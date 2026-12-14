@@ -1,27 +1,27 @@
 {
-  "id": "vdErrorHandler00",
-  "name": "00 · Error handler",
+  "id": "vdErrorHandler01",
+  "name": "Error handler (optional)",
   "active": false,
   "nodes": [
     {
       "parameters": {
-        "content": "## Error handler\nEvery other workflow in this project points here in **Settings → Error workflow**.\n\nOn any failed production run it:\n1. writes one row to the `errors` tab, so failures are countable\n2. emails the ops address with a link to the failed execution\n\nManual test runs in the editor do not trigger it.",
+        "content": "## Error handler (optional)\nTo use it: open **Visitor Desk** and **KB ingest** → Settings → Error workflow → this workflow.\nOn a failed production run it logs a row to `errors` and emails you a link to the execution. Manual test runs do not trigger it.",
         "height": 280,
-        "width": 440,
+        "width": 480,
         "color": 7
       },
-      "id": "7deb43a8-5329-56e1-aaaf-56892f5c2f61",
+      "id": "067643a0-9f88-5768-b210-4bc777f3e746",
       "name": "About",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -40,
+        -60,
         -360
       ]
     },
     {
       "parameters": {},
-      "id": "c328db85-ba4b-52ec-9322-82e15fe5acb6",
+      "id": "d2776ddd-1cff-5e55-9426-fdea67352dec",
       "name": "On workflow error",
       "type": "n8n-nodes-base.errorTrigger",
       "typeVersion": 1,
@@ -35,51 +35,45 @@
         "assignments": {
           "assignments": [
             {
-              "id": "9489f4ec-d04f-5f74-8edf-80ccddcad061",
+              "id": "f59623fe-a4da-589a-acbd-ca91cfeade60",
               "name": "occurred_at",
               "value": "={{ $now.toISO() }}",
               "type": "string"
             },
             {
-              "id": "4136decb-b01e-5c95-a2e4-321d6a0e7039",
+              "id": "1b19ac1b-6926-52c4-849b-1cbb97d361e2",
               "name": "workflow_name",
               "value": "={{ $json.workflow.name }}",
               "type": "string"
             },
             {
-              "id": "80bbf4ce-3749-5a5e-bad1-955d8a856624",
+              "id": "a19b58db-1ecd-50d9-8297-4eec9de586a1",
               "name": "failed_node",
               "value": "={{ $json.execution.lastNodeExecuted }}",
               "type": "string"
             },
             {
-              "id": "e88187fe-faef-54df-9bee-8413595ec166",
+              "id": "f301861f-504c-5c6c-aebb-780ad6f2686e",
               "name": "error_message",
               "value": "={{ $json.execution.error.message }}",
               "type": "string"
             },
             {
-              "id": "323ee0f2-4cab-57e3-be38-a5475ecf4e3c",
+              "id": "0c5045ba-ce99-5c13-b665-ecda24535cab",
               "name": "execution_url",
               "value": "={{ $json.execution.url }}",
-              "type": "string"
-            },
-            {
-              "id": "8de2a385-6add-5d0d-b730-9702d74c325c",
-              "name": "mode",
-              "value": "={{ $json.execution.mode }}",
               "type": "string"
             }
           ]
         },
         "options": {}
       },
-      "id": "78faeb9c-4049-5eab-8b47-50220387b1ed",
+      "id": "e2f21038-a230-59a9-b99b-8aced44d33bc",
       "name": "Format alert",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        240,
+        260,
         0
       ]
     },
@@ -88,8 +82,8 @@
         "operation": "append",
         "documentId": {
           "__rl": true,
-          "mode": "id",
-          "value": "__VD_GOOGLE_SHEET_ID__"
+          "mode": "list",
+          "value": ""
         },
         "sheetName": {
           "__rl": true,
@@ -103,8 +97,7 @@
             "workflow_name": "={{ $json.workflow_name }}",
             "failed_node": "={{ $json.failed_node }}",
             "error_message": "={{ $json.error_message }}",
-            "execution_url": "={{ $json.execution_url }}",
-            "mode": "={{ $json.mode }}"
+            "execution_url": "={{ $json.execution_url }}"
           },
           "matchingColumns": [],
           "schema": [
@@ -152,15 +145,6 @@
               "display": true,
               "type": "string",
               "canBeUsedToMatch": true
-            },
-            {
-              "id": "mode",
-              "displayName": "mode",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
             }
           ],
           "attemptToConvertTypes": false,
@@ -168,45 +152,35 @@
         },
         "options": {}
       },
-      "id": "6951a3c9-c973-5e41-884e-fb740298286a",
-      "name": "Log to errors tab",
+      "id": "c1183b9b-bcf5-5a7c-9ac1-713209203d26",
+      "name": "Log to errors",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        480,
+        520,
         0
-      ],
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "__VD_CRED_GSHEETS__",
-          "name": "Google Sheets"
-        }
-      }
+      ]
     },
     {
       "parameters": {
-        "sendTo": "__VD_OPS_EMAIL__",
+        "sendTo": "",
         "subject": "=[Visitor Desk] {{ $('Format alert').item.json.workflow_name }} failed",
         "emailType": "text",
-        "message": "=Workflow: {{ $('Format alert').item.json.workflow_name }}\nFailed node: {{ $('Format alert').item.json.failed_node }}\nError: {{ $('Format alert').item.json.error_message }}\nTime: {{ $('Format alert').item.json.occurred_at }}\n\nOpen the execution: {{ $('Format alert').item.json.execution_url }}",
+        "message": "=Failed node: {{ $('Format alert').item.json.failed_node }}\nError: {{ $('Format alert').item.json.error_message }}\n\n{{ $('Format alert').item.json.execution_url }}",
         "options": {
           "appendAttribution": false
         }
       },
-      "id": "011d9fb5-4181-51b0-a002-46fefc27cd04",
-      "name": "Email ops",
+      "id": "119fde8c-cd60-53ac-be3a-f8f7cb651abf",
+      "name": "Email me",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
-        720,
+        780,
         0
       ],
-      "credentials": {
-        "gmailOAuth2": {
-          "id": "__VD_CRED_GMAIL__",
-          "name": "Gmail (visitor desk)"
-        }
-      }
+      "notes": "Fill in your email address",
+      "notesInFlow": true
     }
   ],
   "connections": {
@@ -225,18 +199,18 @@
       "main": [
         [
           {
-            "node": "Log to errors tab",
+            "node": "Log to errors",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Log to errors tab": {
+    "Log to errors": {
       "main": [
         [
           {
-            "node": "Email ops",
+            "node": "Email me",
             "type": "main",
             "index": 0
           }
@@ -246,8 +220,7 @@
   },
   "settings": {
     "executionOrder": "v1",
-    "saveManualExecutions": true,
-    "callerPolicy": "workflowsFromSameOwner"
+    "saveManualExecutions": true
   },
   "pinData": {},
   "tags": []

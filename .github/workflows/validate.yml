@@ -12,9 +12,5 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Static checks on n8n exports
-        run: python3 scripts/validate_workflows.py
-      - name: Render with dummy values (checks every placeholder is fillable)
-        run: |
-          sed -E 's/^(VD_[A-Z0-9_]+)=.*/\1=dummy/' .env.example > .env.ci
-          python3 scripts/render_workflows.py --env-file .env.ci --out /tmp/rendered
+      - name: Check n8n exports (valid, connected, no secrets)
+        run: python3 scripts/check_workflows.py

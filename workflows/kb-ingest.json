@@ -1,22 +1,22 @@
 {
-  "id": "vdKbIngest000010",
-  "name": "10 · KB ingest (Drive → Pinecone)",
+  "id": "vdKbIngest000002",
+  "name": "KB ingest (Drive → Pinecone)",
   "active": false,
   "nodes": [
     {
       "parameters": {
-        "content": "## KB ingest: Drive folder → Pinecone\nThe Google Drive folder is the **source of truth** for FAQ content. Any change in the folder rebuilds the `faq` namespace from scratch, so edited and deleted files never leave stale vectors behind.\n\n- Supported: Markdown, plain text, PDF, Google Docs (exported as Markdown)\n- Chunking: recursive splitter, 800 characters, 120 overlap\n- Each chunk keeps `source_file`, `file_id` and `modified_time` metadata for citations\n\n⚠️ `clearNamespace` runs once per embedding batch, so **Embedding batch size** is set to 1000 chunks. Keep the corpus below that, or switch to a blue/green namespace swap.",
+        "content": "## KB ingest: Drive folder → Pinecone\nThe Drive folder is the source of truth for the FAQ. Any change rebuilds the `faq` namespace from scratch, so edited or deleted files never leave old chunks behind.\n\n- Markdown, text, PDF and Google Docs\n- 800-character chunks with 120 overlap, each tagged with its source file\n\n⚠️ Pinecone clears the namespace once per embedding batch, so the batch size is 1000 chunks. Keep the FAQ under that.",
         "height": 360,
-        "width": 560,
+        "width": 600,
         "color": 7
       },
-      "id": "ce284a0c-c794-5b46-85bf-f977b1866180",
+      "id": "bf496bd0-6a8d-57b4-9bbc-72791efb6c37",
       "name": "About",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
         -80,
-        -420
+        -440
       ]
     },
     {
@@ -33,30 +33,24 @@
         "triggerOn": "specificFolder",
         "folderToWatch": {
           "__rl": true,
-          "mode": "id",
-          "value": "__VD_DRIVE_FOLDER_ID__"
+          "mode": "list",
+          "value": ""
         },
         "event": "watchFolderUpdated",
         "options": {}
       },
-      "id": "7ea76ad0-084d-5bcb-9225-96464e0a1dfe",
+      "id": "6d499557-4288-5ec4-9e49-50c05fcc6652",
       "name": "Drive folder changed",
       "type": "n8n-nodes-base.googleDriveTrigger",
       "typeVersion": 1,
       "position": [
         0,
         0
-      ],
-      "credentials": {
-        "googleDriveOAuth2Api": {
-          "id": "__VD_CRED_GDRIVE__",
-          "name": "Google Drive"
-        }
-      }
+      ]
     },
     {
       "parameters": {},
-      "id": "5847a28c-31dc-51dd-a3a3-c7fca40b9154",
+      "id": "b44eb770-367b-5ac9-b210-0e4046ba1af2",
       "name": "Run manually",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
@@ -74,8 +68,8 @@
         "filter": {
           "folderId": {
             "__rl": true,
-            "mode": "id",
-            "value": "__VD_DRIVE_FOLDER_ID__"
+            "mode": "list",
+            "value": ""
           },
           "whatToSearch": "files",
           "includeTrashed": false
@@ -89,21 +83,17 @@
           ]
         }
       },
-      "id": "fab5e3fe-ed37-5bbb-9377-31fe6ff62c0c",
-      "name": "List KB files",
+      "id": "d417a745-6892-550f-8099-fc706ca7c881",
+      "name": "List FAQ files",
       "type": "n8n-nodes-base.googleDrive",
       "typeVersion": 3,
       "position": [
-        240,
+        260,
         100
       ],
-      "credentials": {
-        "googleDriveOAuth2Api": {
-          "id": "__VD_CRED_GDRIVE__",
-          "name": "Google Drive"
-        }
-      },
-      "executeOnce": true
+      "executeOnce": true,
+      "notes": "Select the FAQ folder here too. Left empty, it would read your whole Drive.",
+      "notesInFlow": true
     },
     {
       "parameters": {
@@ -116,7 +106,7 @@
           },
           "conditions": [
             {
-              "id": "6090b729-18e5-5e6b-b8e8-47cfe5aba02f",
+              "id": "fa1d2640-ce6a-5c2d-9459-619a2e8b5475",
               "leftValue": "={{ ['text/markdown', 'text/plain', 'application/pdf', 'application/vnd.google-apps.document'].includes($json.mimeType) }}",
               "rightValue": "",
               "operator": {
@@ -130,12 +120,12 @@
         },
         "options": {}
       },
-      "id": "fb638872-787a-5089-951a-31887fb1cc36",
-      "name": "Supported file types",
+      "id": "75b5ef42-0b3a-5940-b774-152b012781a9",
+      "name": "Supported files",
       "type": "n8n-nodes-base.filter",
       "typeVersion": 2.2,
       "position": [
-        480,
+        520,
         100
       ]
     },
@@ -155,20 +145,14 @@
           }
         }
       },
-      "id": "572f84b9-3bb5-57ce-b1c7-68e4932b1a25",
+      "id": "348f9637-c573-5680-a370-8d85edffffcb",
       "name": "Download file",
       "type": "n8n-nodes-base.googleDrive",
       "typeVersion": 3,
       "position": [
-        720,
+        780,
         100
-      ],
-      "credentials": {
-        "googleDriveOAuth2Api": {
-          "id": "__VD_CRED_GDRIVE__",
-          "name": "Google Drive"
-        }
-      }
+      ]
     },
     {
       "parameters": {
@@ -176,8 +160,7 @@
         "pineconeIndex": {
           "__rl": true,
           "mode": "list",
-          "value": "__VD_PINECONE_INDEX__",
-          "cachedResultName": "__VD_PINECONE_INDEX__"
+          "value": ""
         },
         "embeddingBatchSize": 1000,
         "options": {
@@ -185,40 +168,28 @@
           "clearNamespace": true
         }
       },
-      "id": "302aa911-4b06-5fe9-99e2-61aaff167613",
-      "name": "Rebuild faq namespace",
+      "id": "27275f9c-277b-597c-b778-83ac21276b7c",
+      "name": "Rebuild Pinecone",
       "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
       "typeVersion": 1.3,
       "position": [
-        1000,
+        1080,
         100
-      ],
-      "credentials": {
-        "pineconeApi": {
-          "id": "__VD_CRED_PINECONE__",
-          "name": "Pinecone"
-        }
-      }
+      ]
     },
     {
       "parameters": {
         "model": "text-embedding-3-small",
         "options": {}
       },
-      "id": "e3713b3c-884c-52d1-bb4b-cda9c97fa536",
-      "name": "Embeddings (documents)",
+      "id": "c7dbea71-cdcb-523a-9512-723c8681c996",
+      "name": "Embeddings",
       "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
       "typeVersion": 1.2,
       "position": [
-        920,
+        1000,
         340
-      ],
-      "credentials": {
-        "openAiApi": {
-          "id": "__VD_CRED_OPENAI__",
-          "name": "OpenAI"
-        }
-      }
+      ]
     },
     {
       "parameters": {
@@ -232,26 +203,26 @@
             "metadataValues": [
               {
                 "name": "source_file",
-                "value": "={{ $('Supported file types').item.json.name }}"
+                "value": "={{ $('Supported files').item.json.name }}"
               },
               {
                 "name": "file_id",
-                "value": "={{ $('Supported file types').item.json.id }}"
+                "value": "={{ $('Supported files').item.json.id }}"
               },
               {
                 "name": "modified_time",
-                "value": "={{ $('Supported file types').item.json.modifiedTime }}"
+                "value": "={{ $('Supported files').item.json.modifiedTime }}"
               }
             ]
           }
         }
       },
-      "id": "7741aa1d-4c5f-51ff-9d8f-78ee1e35344e",
+      "id": "56a32cd2-d4ea-53f1-bbc5-5b27a819af49",
       "name": "Load file text",
       "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
       "typeVersion": 1.1,
       "position": [
-        1120,
+        1200,
         340
       ]
     },
@@ -261,25 +232,25 @@
         "chunkOverlap": 120,
         "options": {}
       },
-      "id": "a23e1c3b-e114-5746-9842-4882ac34a7e1",
+      "id": "b9ae6cfb-49be-5eed-bf78-e6142400e6ce",
       "name": "Split into chunks",
       "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
       "typeVersion": 1,
       "position": [
-        1200,
+        1280,
         540
       ]
     },
     {
       "parameters": {
-        "jsCode": "// One summary row per ingest run, for the kb_runs tab.\nconst chunks = $input.all();\nconst files = [...new Set(chunks.map(c => c.json.metadata?.source_file).filter(Boolean))];\nreturn [{\n  json: {\n    run_at: $now.toISO(),\n    files: files.length,\n    chunks: chunks.length,\n    file_names: files.join(', '),\n  },\n}];\n"
+        "jsCode": "// One row per rebuild, for the kb_runs tab.\nconst chunks = $input.all();\nconst files = [...new Set(chunks.map((c) => c.json.metadata?.source_file).filter(Boolean))];\nreturn [{ json: { run_at: $now.toISO(), files: files.length, chunks: chunks.length, file_names: files.join(', ') } }];\n"
       },
-      "id": "8990c2ea-b53b-5033-ad4e-273133d2b29e",
-      "name": "Summarize run",
+      "id": "e5af2ab4-a6ef-50ae-8fc2-4a06858e55f8",
+      "name": "Summary",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1340,
+        1380,
         100
       ]
     },
@@ -288,8 +259,8 @@
         "operation": "append",
         "documentId": {
           "__rl": true,
-          "mode": "id",
-          "value": "__VD_GOOGLE_SHEET_ID__"
+          "mode": "list",
+          "value": ""
         },
         "sheetName": {
           "__rl": true,
@@ -348,20 +319,14 @@
         },
         "options": {}
       },
-      "id": "f12dbf63-0385-5c71-b949-5e11387e0040",
-      "name": "Log to kb_runs tab",
+      "id": "3997cf86-f0cd-505f-b8fa-e1696292494c",
+      "name": "Log to kb_runs",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        1580,
+        1640,
         100
-      ],
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "__VD_CRED_GSHEETS__",
-          "name": "Google Sheets"
-        }
-      }
+      ]
     }
   ],
   "connections": {
@@ -369,7 +334,7 @@
       "main": [
         [
           {
-            "node": "List KB files",
+            "node": "List FAQ files",
             "type": "main",
             "index": 0
           }
@@ -380,25 +345,25 @@
       "main": [
         [
           {
-            "node": "List KB files",
+            "node": "List FAQ files",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "List KB files": {
+    "List FAQ files": {
       "main": [
         [
           {
-            "node": "Supported file types",
+            "node": "Supported files",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Supported file types": {
+    "Supported files": {
       "main": [
         [
           {
@@ -413,18 +378,40 @@
       "main": [
         [
           {
-            "node": "Rebuild faq namespace",
+            "node": "Rebuild Pinecone",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Embeddings (documents)": {
+    "Rebuild Pinecone": {
+      "main": [
+        [
+          {
+            "node": "Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summary": {
+      "main": [
+        [
+          {
+            "node": "Log to kb_runs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings": {
       "ai_embedding": [
         [
           {
-            "node": "Rebuild faq namespace",
+            "node": "Rebuild Pinecone",
             "type": "ai_embedding",
             "index": 0
           }
@@ -435,7 +422,7 @@
       "ai_document": [
         [
           {
-            "node": "Rebuild faq namespace",
+            "node": "Rebuild Pinecone",
             "type": "ai_document",
             "index": 0
           }
@@ -452,35 +439,11 @@
           }
         ]
       ]
-    },
-    "Rebuild faq namespace": {
-      "main": [
-        [
-          {
-            "node": "Summarize run",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Summarize run": {
-      "main": [
-        [
-          {
-            "node": "Log to kb_runs tab",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
     }
   },
   "settings": {
     "executionOrder": "v1",
-    "saveManualExecutions": true,
-    "callerPolicy": "workflowsFromSameOwner",
-    "errorWorkflow": "vdErrorHandler00"
+    "saveManualExecutions": true
   },
   "pinData": {},
   "tags": []
