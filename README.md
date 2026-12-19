@@ -6,17 +6,9 @@ An n8n workflow that answers visitor and exhibitor questions for an events organ
 
 Quayline Fairs is a fictional trade-fair organiser used for the demo. The FAQ content in [`knowledge-base/`](knowledge-base/) is invented.
 
-## Demo
-
-https://github.com/user-attachments/assets/f97a6ace-b2b6-47c5-b801-6ee3dc4e594c
-
-The whole workflow on one canvas (click to enlarge):
+[▶ Watch the short demo](#demo)
 
 [![Visitor Desk workflow in n8n, from email, chat and evaluation triggers on the left to drafts, chat replies and scoring on the right](docs/canvas.png)](docs/canvas.png)
-
-The shared answer step, used by email, chat and evaluation:
-
-[![Answer step: search the FAQ, check the evidence, then write an answer or decline](docs/canvas-answer.png)](docs/canvas-answer.png)
 
 ## Overview
 
@@ -154,7 +146,7 @@ evals/
 └── results-run1..4.csv   answers and status per email, for each run
 scripts/check_workflows.py
 docs/
-├── canvas*.png           screenshots used in this README
+├── canvas.png            screenshot used in this README
 ├── setup.md              accounts, sheet tabs, import and first run
 ├── design-decisions.md   why it is built this way
 └── evaluation-log.md     what was tested and changed, run by run
@@ -183,3 +175,7 @@ The first shows how a retrieval system is built from the data layer up. This one
 - **Index size.** The rebuild clears the namespace once per embedding batch, so the FAQ must stay under 1,000 chunks. A larger corpus needs a blue/green namespace swap.
 - **Personal data.** `inquiry_log` stores sender addresses and summaries; a production setup needs a retention period and access control on the sheet.
 - **Chat has no memory.** Each message is answered on its own.
+
+## Demo
+
+https://github.com/user-attachments/assets/f97a6ace-b2b6-47c5-b801-6ee3dc4e594c
