@@ -8,7 +8,11 @@ Quayline Fairs is a fictional trade-fair organiser used for the demo. The FAQ co
 
 ## Demo
 
-<!-- Drag the demo video into this spot when editing README.md on github.com -->
+
+
+https://github.com/user-attachments/assets/f97a6ace-b2b6-47c5-b801-6ee3dc4e594c
+
+
 
 ## Overview
 
