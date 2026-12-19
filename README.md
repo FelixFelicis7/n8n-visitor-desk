@@ -98,7 +98,15 @@ The evaluation trigger sits on the same canvas, so it tests exactly the nodes pr
 | `draft_decision_correct` | A draft would be created exactly when one is expected |
 | `end_to_end_correct` | A draft is created *and* contains every required fact; or no draft when none is expected |
 
-**Results:** pending the first run.
+**Results** (first full run, 30 emails, threshold 0.35):
+
+| Metric | Score |
+|---|---|
+| `category_correct` | 96.7% (29/30) |
+| `draft_decision_correct` | 90.0% (27/30) |
+| `end_to_end_correct` | 86.7% (26/30) |
+
+None of the 8 emails that should not get a draft received one. All 3 draft-decision errors were answerable questions left for a person: a refund question classified as a complaint, and two questions (children's tickets, dogs) whose best FAQ match scored below the retrieval threshold.
 
 ## Design decisions
 

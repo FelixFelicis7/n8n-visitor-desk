@@ -7,19 +7,32 @@ Built and tested on **n8n 2.50**. These steps use the n8n website (n8n Cloud); a
 | Service | What to prepare |
 |---|---|
 | OpenAI | An API key. Models used: `gpt-4.1-mini`, `text-embedding-3-small` |
-| Pinecone | An API key and a serverless index with **1536 dimensions** and the **cosine** metric |
+| Pinecone | An API key and a serverless index with **1536 dimensions** and the **cosine** metric. It must be a classic vector index, not a document-schema index (see below) |
 | Google Drive | A folder with the two files from [`knowledge-base/`](../knowledge-base/) |
 | Gmail | A test inbox for the desk, with three labels: `visitor-desk-processed`, `visitor-desk-draft-ready`, `visitor-desk-needs-human` |
 | Google Sheets | One spreadsheet with the tabs below |
 
 Use a separate Gmail account for the desk, and a second address to send test emails from. The trigger ignores mail sent by the desk account itself.
 
+### Pinecone index
+
+The n8n Pinecone node cannot use Pinecone's newer document-schema indexes. Creating the index through the API with version `2026-04` gives a classic vector index. Set `PINECONE_API_KEY` in your shell first:
+
+```bash
+curl -s "https://api.pinecone.io/indexes" \
+  -H "Api-Key: $PINECONE_API_KEY" \
+  -H "Content-Type: application/json" \
+  -H "X-Pinecone-Api-Version: 2026-04" \
+  -d '{"name": "visitor-desk", "vector_type": "dense", "dimension": 1536, "metric": "cosine",
+       "spec": {"serverless": {"cloud": "aws", "region": "us-east-1"}}}'
+```
+
 ### Spreadsheet tabs
 
 | Tab | Row 1 headers |
 |---|---|
 | `inquiry_log` | `received_at` `message_id` `from_address` `subject` `category` `classifier_confidence` `language` `summary` `route` `answer_status` `top_score` `sources` `draft_id` `processed_at` |
-| `eval_dataset` | Import [`evals/eval-dataset.csv`](../evals/eval-dataset.csv) (File → Import → Insert new sheet), then rename the tab |
+| `eval_dataset` | Import [`evals/eval-dataset.csv`](../evals/eval-dataset.csv) (File → Import → Insert new sheet), then rename the tab to exactly `eval_dataset` |
 | `kb_runs` | `run_at` `files` `chunks` `file_names` |
 | `errors` | `occurred_at` `workflow_name` `failed_node` `error_message` `execution_url` (only for the optional error handler) |
 
@@ -34,6 +47,7 @@ Then open every node with a warning and fill it in. On n8n Cloud, Google account
 | Node | Set |
 |---|---|
 | Drive folder changed, List FAQ files | Your Google Drive account and the FAQ folder (both nodes) |
+| Download file | Your Google Drive account |
 | Rebuild Pinecone | Your Pinecone account and index |
 | Embeddings | Your OpenAI account |
 | Log to kb_runs | Your Google Sheets account and spreadsheet |
@@ -48,7 +62,8 @@ Then open every node with a warning and fill it in. On n8n Cloud, Google account
 | Label: processed | Label `visitor-desk-processed` |
 | Classifier model, Answer model, Embeddings | Your OpenAI account |
 | Search FAQ | Your Pinecone account and index |
-| Append to inquiry_log, Eval dataset, Save outputs | Your Google Sheets account and spreadsheet |
+| Append to inquiry_log | Your Google Sheets account and spreadsheet |
+| Eval dataset, Save outputs | Your Google Sheets account and spreadsheet, then pick the `eval_dataset` tab from the list (both nodes) |
 
 ## 3. First run
 

@@ -213,8 +213,8 @@
         },
         "sheetName": {
           "__rl": true,
-          "mode": "name",
-          "value": "eval_dataset"
+          "mode": "list",
+          "value": ""
         }
       },
       "id": "98e54e8c-e045-5471-b411-179af46250e8",
@@ -1590,8 +1590,8 @@
         },
         "sheetName": {
           "__rl": true,
-          "mode": "name",
-          "value": "eval_dataset"
+          "mode": "list",
+          "value": ""
         },
         "outputs": {
           "values": [

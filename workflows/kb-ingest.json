@@ -76,10 +76,7 @@
         },
         "options": {
           "fields": [
-            "id",
-            "name",
-            "mimeType",
-            "modifiedTime"
+            "*"
           ]
         }
       },
