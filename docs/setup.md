@@ -1,6 +1,6 @@
 # Setup
 
-Built and tested on **n8n 2.50**. These steps use the n8n website (n8n Cloud); a self-hosted n8n works the same way.
+Built and tested on **n8n 3.5.8**. These steps use the n8n website (n8n Cloud); a self-hosted n8n works the same way.
 
 ## 1. Accounts and resources
 
@@ -84,7 +84,7 @@ Import `error-handler.json`, fill in its sheet and your email address in **Email
 | Setting | Where | Default |
 |---|---|---|
 | Confidence needed to handle an email automatically | `Classification` node, `auto_ok` | 0.7 |
-| Retrieval evidence threshold | `Build context` Code node, `MIN_SCORE` | 0.35 |
-| Chunk size and overlap | kb-ingest, `Split into chunks` | 800 / 120 |
+| Retrieval evidence threshold | `Build context` Code node, `MIN_SCORE` | 0.20 |
+| Chunk size and overlap | kb-ingest, `Split into chunks` | 400 / 0 |
 
 Change one at a time and run the evaluation before and after.

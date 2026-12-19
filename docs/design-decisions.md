@@ -24,10 +24,10 @@ Why the workflows are built the way they are, and what each choice costs.
 
 ## 4. Two guardrails before an answer
 
-- **Retrieval gate.** If the best chunk's cosine similarity is below `MIN_SCORE` (0.35, in *Build context*), the model is not called.
+- **Retrieval gate.** If the best chunk's cosine similarity is below `MIN_SCORE` (0.20, in *Build context*), the model is not called.
 - **Model abstention.** The output schema requires `answerable: boolean`; the prompt tells the model to return false rather than guess.
 
-The gate catches questions the FAQ is not about at all (hotels). Abstention catches questions that retrieve a related chunk that still lacks the answer (drones in the hall retrieves the safety rules, which do not mention drones). 0.35 is a starting value for `text-embedding-3-small`; the evaluation shows which way to move it.
+The gate started at 0.35. The evaluation showed that similarity score alone does not separate answerable from unanswerable questions: "Do I need to pay for my 8 year old daughter?" scored 0.229 even though the right FAQ section was retrieved, while the hotel question, which the FAQ cannot answer, scored above 0.30. The gate is now 0.20 and only removes clearly unrelated questions. Abstention does most of the work: the model declined all three unanswerable questions in the evaluation (hotel, exhibitor list, drones).
 
 ## 5. A person sends every email
 

@@ -61,7 +61,7 @@ The canvas is divided into numbered zones with sticky notes (① Email in → �
 Email, chat and evaluation all pass through the same nodes in zone ④:
 
 ```
-question ─► 4 closest FAQ chunks ─► best score ≥ 0.35? ──no──► no answer (model not called)
+question ─► 4 closest FAQ chunks ─► best score ≥ 0.20? ──no──► no answer (model not called)
                                              │
                                             yes
                                              ▼
@@ -71,8 +71,8 @@ question ─► 4 closest FAQ chunks ─► best score ≥ 0.35? ──no──�
 
 Two guardrails sit in front of every answer:
 
-1. **Retrieval gate.** If the closest FAQ chunk is not similar enough to the question, the model is never called. This stops confident answers to questions like "which hotel do you recommend?".
-2. **Model abstention.** The output schema requires an `answerable` flag, and the prompt tells the model to set it to false rather than guess prices, times or policies.
+1. **Retrieval gate.** If the closest FAQ chunk is not similar enough to the question, the model is never called. This filters out clearly unrelated questions.
+2. **Model abstention.** The output schema requires an `answerable` flag, and the prompt tells the model to set it to false rather than guess prices, times or policies. This stops confident answers to questions like "which hotel do you recommend?".
 
 Answers carry the names of the source files, which the chat shows and the email log records.
 
@@ -98,15 +98,20 @@ The evaluation trigger sits on the same canvas, so it tests exactly the nodes pr
 | `draft_decision_correct` | A draft would be created exactly when one is expected |
 | `end_to_end_correct` | A draft is created *and* contains every required fact; or no draft when none is expected |
 
-**Results** (first full run, 30 emails, threshold 0.35):
+**Results** (30 emails):
 
-| Metric | Score |
-|---|---|
-| `category_correct` | 96.7% (29/30) |
-| `draft_decision_correct` | 90.0% (27/30) |
-| `end_to_end_correct` | 86.7% (26/30) |
+| Metric | First run | After tuning |
+|---|---|---|
+| `category_correct` | 96.7% (29/30) | 93.3% (28/30) |
+| `draft_decision_correct` | 90.0% (27/30) | 96.7% (29/30) |
+| `end_to_end_correct` | 86.7% (26/30) | 93.3% (28/30) |
+| Retrieval threshold | 0.35 | 0.20 |
+| Chunk size / overlap | 800 / 120 | 400 / 0 |
 
-None of the 8 emails that should not get a draft received one. All 3 draft-decision errors were answerable questions left for a person: a refund question classified as a complaint, and two questions (children's tickets, dogs) whose best FAQ match scored below the retrieval threshold.
+- **What was wrong:** two answerable questions (children's tickets, dogs) were blocked by the retrieval threshold although the right FAQ section had been retrieved. Lowering the threshold fixed both.
+- **Safety held:** none of the 8 emails that should not get a draft received one, before or after tuning.
+- **Still wrong:** a refund question is classified as a complaint and goes to a person, and one draft misses a required fact.
+- **Limits:** the settings were tuned on these same 30 emails, so the second column is optimistic. Classification does not depend on either setting; its change is run-to-run variation in the model.
 
 ## Design decisions
 

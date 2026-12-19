@@ -225,8 +225,8 @@
     },
     {
       "parameters": {
-        "chunkSize": 800,
-        "chunkOverlap": 120,
+        "chunkSize": 400,
+        "chunkOverlap": 0,
         "options": {}
       },
       "id": "b9ae6cfb-49be-5eed-bf78-e6142400e6ce",
