@@ -8,11 +8,15 @@ Quayline Fairs is a fictional trade-fair organiser used for the demo. The FAQ co
 
 ## Demo
 
-
-
 https://github.com/user-attachments/assets/f97a6ace-b2b6-47c5-b801-6ee3dc4e594c
 
+The whole workflow on one canvas (click to enlarge):
 
+[![Visitor Desk workflow in n8n, from email, chat and evaluation triggers on the left to drafts, chat replies and scoring on the right](docs/canvas.png)](docs/canvas.png)
+
+The shared answer step, used by email, chat and evaluation:
+
+[![Answer step: search the FAQ, check the evidence, then write an answer or decline](docs/canvas-answer.png)](docs/canvas-answer.png)
 
 ## Overview
 
@@ -150,6 +154,7 @@ evals/
 └── results-run1..4.csv   answers and status per email, for each run
 scripts/check_workflows.py
 docs/
+├── canvas*.png           screenshots used in this README
 ├── setup.md              accounts, sheet tabs, import and first run
 ├── design-decisions.md   why it is built this way
 └── evaluation-log.md     what was tested and changed, run by run
