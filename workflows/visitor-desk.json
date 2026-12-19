@@ -22,7 +22,7 @@
     {
       "parameters": {
         "content": "## ② Classify\nOne LLM call with a JSON schema: category, confidence, language, summary.\n`auto_ok` = visitor/exhibitor/other with confidence ≥ **0.7**. This is the only place the threshold lives.",
-        "height": 620,
+        "height": 680,
         "width": 760,
         "color": 5
       },
@@ -38,8 +38,8 @@
     {
       "parameters": {
         "content": "## ③ Route\nWhile the **Evaluations** tab runs the dataset, items skip every Gmail and Sheets step.\nOtherwise: complaints and low confidence → a person; questions → answer; other → ignore.",
-        "height": 620,
-        "width": 520,
+        "height": 1120,
+        "width": 740,
         "color": 3
       },
       "id": "03c05006-4972-5ac1-bc1d-d1235a5ace02",
@@ -48,14 +48,14 @@
       "typeVersion": 1,
       "position": [
         1280,
-        -200
+        -740
       ]
     },
     {
       "parameters": {
         "content": "## ④ Answer from the FAQ\nShared by email, chat and evaluation.\n1. Retrieve the 4 closest FAQ chunks per question\n2. Best score below **0.20** → no answer, model not called\n3. Otherwise the model answers from the chunks only, or says it can't (`answerable: false`)",
-        "height": 940,
-        "width": 1340,
+        "height": 980,
+        "width": 1860,
         "color": 4
       },
       "id": "0064a65e-5b21-553c-b2d7-1358faa0bff5",
@@ -63,15 +63,15 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1820,
+        2040,
         -200
       ]
     },
     {
       "parameters": {
         "content": "## ⑤ Email out\nNothing is sent. Answerable emails get a **Gmail draft** for a person to send.\nEvery email is labelled first, then logged to `inquiry_log`.",
-        "height": 560,
-        "width": 1580,
+        "height": 720,
+        "width": 1800,
         "color": 6
       },
       "id": "e3532c7a-6d65-517c-b78a-85fdcac1eb8c",
@@ -79,8 +79,8 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        3180,
-        -620
+        4160,
+        -600
       ]
     },
     {
@@ -113,6 +113,38 @@
       "position": [
         -80,
         640
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## ⑦ Scoring\nCompares each result with its label and records three metrics.",
+        "width": 800,
+        "height": 340,
+        "color": 2
+      },
+      "id": "d5250612-cfef-5a48-b9c9-df66988eade7",
+      "name": "⑦ Scoring",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4160,
+        600
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## ⑥ Chat out\nThe answer, or a hand-off message.",
+        "width": 400,
+        "height": 360,
+        "color": 7
+      },
+      "id": "fed908df-3278-52e6-9a19-7c9055ee8cc9",
+      "name": "⑥ Chat out",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4160,
+        220
       ]
     },
     {
@@ -442,7 +474,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1880,
+        2120,
         0
       ]
     },
@@ -488,7 +520,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1880,
+        2120,
         420
       ]
     },
@@ -517,7 +549,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1880,
+        2120,
         620
       ]
     },
@@ -552,7 +584,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        2120,
+        2360,
         300
       ]
     },
@@ -576,7 +608,7 @@
       "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
       "typeVersion": 1.3,
       "position": [
-        2360,
+        2600,
         300
       ],
       "alwaysOutputData": true
@@ -591,7 +623,7 @@
       "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
       "typeVersion": 1.2,
       "position": [
-        2360,
+        2600,
         520
       ]
     },
@@ -604,7 +636,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2600,
+        2940,
         300
       ]
     },
@@ -638,7 +670,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2840,
+        3180,
         300
       ]
     },
@@ -662,7 +694,7 @@
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.7,
       "position": [
-        3080,
+        3420,
         160
       ]
     },
@@ -685,7 +717,7 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.3,
       "position": [
-        3040,
+        3380,
         380
       ]
     },
@@ -699,7 +731,7 @@
       "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
       "typeVersion": 1.3,
       "position": [
-        3200,
+        3540,
         380
       ]
     },
@@ -746,7 +778,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        3380,
+        3720,
         160
       ]
     },
@@ -793,7 +825,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        3080,
+        3420,
         560
       ]
     },
@@ -882,7 +914,7 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        3640,
+        3980,
         300
       ]
     },
@@ -905,7 +937,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        3900,
+        4240,
         380
       ]
     },
@@ -938,7 +970,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        3900,
+        4240,
         -120
       ]
     },
@@ -958,7 +990,7 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
-        4160,
+        4500,
         -240
       ]
     },
@@ -1005,7 +1037,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        4420,
+        4760,
         -240
       ]
     },
@@ -1052,7 +1084,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        4160,
+        4500,
         -60
       ]
     },
@@ -1099,8 +1131,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1880,
-        -420
+        1860,
+        -560
       ]
     },
     {
@@ -1146,8 +1178,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1880,
-        -240
+        1860,
+        -380
       ]
     },
     {
@@ -1247,7 +1279,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        4680,
+        5020,
         -240
       ]
     },
@@ -1336,7 +1368,7 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        4920,
+        5260,
         -240
       ]
     },
@@ -1351,7 +1383,7 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
-        5180,
+        5520,
         -420
       ],
       "notes": "Select the labels: processed + draft-ready",
@@ -1368,7 +1400,7 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
-        5180,
+        5520,
         -240
       ],
       "notes": "Select the labels: processed + needs-human",
@@ -1385,7 +1417,7 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
-        5180,
+        5520,
         -60
       ],
       "notes": "Select the labels: processed",
@@ -1561,7 +1593,7 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        5440,
+        5780,
         -240
       ]
     },
@@ -1575,8 +1607,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3900,
-        620
+        4240,
+        760
       ]
     },
     {
@@ -1615,8 +1647,8 @@
       "type": "n8n-nodes-base.evaluation",
       "typeVersion": 4.7,
       "position": [
-        4160,
-        620
+        4500,
+        760
       ]
     },
     {
@@ -1651,8 +1683,8 @@
       "type": "n8n-nodes-base.evaluation",
       "typeVersion": 4.7,
       "position": [
-        4420,
-        620
+        4760,
+        760
       ]
     }
   ],
