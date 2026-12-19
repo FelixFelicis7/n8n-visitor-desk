@@ -113,6 +113,8 @@ The evaluation trigger sits on the same canvas, so it tests exactly the nodes pr
 - **Still wrong:** a refund question is classified as a complaint and goes to a person, and one draft misses a required fact.
 - **Limits:** the settings were tuned on these same 30 emails, so the second column is optimistic. Classification does not depend on either setting; its change is run-to-run variation in the model.
 
+Every run, including the changes that did not help, is in [`docs/evaluation-log.md`](docs/evaluation-log.md).
+
 ## Design decisions
 
 Reasoning and trade-offs are in [`docs/design-decisions.md`](docs/design-decisions.md).
@@ -143,7 +145,8 @@ evals/eval-dataset.csv    30 labelled emails
 scripts/check_workflows.py
 docs/
 ├── setup.md              accounts, sheet tabs, import and first run
-└── design-decisions.md   why it is built this way
+├── design-decisions.md   why it is built this way
+└── evaluation-log.md     what was tested and changed, run by run
 ```
 
 ## Related project
