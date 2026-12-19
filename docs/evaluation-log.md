@@ -4,12 +4,12 @@ What was tested, what changed between runs, and why. Runs use the 30 labelled em
 
 ## Summary
 
-| Run | Threshold | Chunk size / overlap | Category | Draft decision | End to end |
-|---|---|---|---|---|---|
-| 1 (baseline) | 0.35 | 800 / 120 | 29/30 | 27/30 | 26/30 |
-| 2 | 0.30 | 800 / 120 | 29/30 | 27/30 | 26/30 |
-| 3 | 0.30–0.35 | 400 / 0 | 27/30 | 27/30 | 27/30 |
-| 4 (current) | **0.20** | **400 / 0** | 28/30 | **29/30** | **28/30** |
+| Run | Threshold | Chunk size / overlap | Category | Draft decision | End to end | Per-email results |
+|---|---|---|---|---|---|---|
+| 1 (baseline) | 0.35 | 800 / 120 | 29/30 | 27/30 | 26/30 | [CSV](../evals/results-run1.csv) |
+| 2 | 0.30 | 800 / 120 | 29/30 | 27/30 | 26/30 | [CSV](../evals/results-run2.csv) |
+| 3 | 0.35 | 400 / 0 | 27/30 | 27/30 | 27/30 | [CSV](../evals/results-run3.csv) |
+| 4 (current) | **0.20** | **400 / 0** | 28/30 | **29/30** | **28/30** | [CSV](../evals/results-run4.csv) |
 
 No run created a draft for any of the three questions the FAQ cannot answer.
 
@@ -23,7 +23,7 @@ Three answerable questions got no draft:
 | `v07` Kids | `no_evidence` | Best similarity score below the threshold |
 | `v15` Dog | `no_evidence` | Best similarity score below the threshold |
 
-A fourth email got a draft that missed a required fact.
+A fourth email, `v08` (wheelchair), got a draft that said to reserve a wheelchair by email but left out the address.
 
 ## Run 2: lower the threshold to 0.30
 
@@ -33,9 +33,11 @@ A fourth email got a draft that missed a required fact.
 
 ## Run 3: smaller chunks
 
+**Change:** threshold back to 0.35, chunks from 800 to 400 characters.
+
 **Idea:** 800-character chunks merge several FAQ sections, which dilutes one-line rules such as "Children under 12 enter free". 400 characters is about one section per chunk.
 
-**Result:** `v07` and `v15` were still blocked, so chunk size was not the main cause. End to end gained one email and category lost two. Differences this small can be run-to-run variation.
+**Result:** `v07` and `v15` were still blocked, so chunk size was not the main cause. End to end gained one email (`v08` included the address this time) and category lost two (`n02`, `n03`). Differences this small can be run-to-run variation.
 
 ## Looking at the retrieved text
 
@@ -60,7 +62,7 @@ Retrieval had found the right text both times. The threshold was stopping the mo
 ## Known limits
 
 - `v05` is still classified as a complaint. This is left as it is: a person handling a refund is a safe outcome.
-- One draft still misses a required fact.
+- `v08` left out the email address in three of four runs. The address is in the FAQ, so this is a wording issue in the answer, not in retrieval.
 - Classification varies between runs with the same classifier settings (27 to 29 of 30).
 - The settings were tuned on the same 30 emails they are scored on, so the final scores are optimistic. New, unseen emails would give a fairer number.
 
